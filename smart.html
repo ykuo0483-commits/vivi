@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>電銷戰情總覽 | Sales Command Center</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* 自定義樣式 */
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f3f4f6;
+        }
+        
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* 模擬漏斗的簡單 CSS */
+        .funnel-step {
+            position: relative;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            font-weight: bold;
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- 0) Top Bar（固定導航） -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 px-6 py-3 shadow-sm">
+        <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+            
+            <!-- Logo & Title -->
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 text-white p-2 rounded-lg">
+                    <i class="fa-solid fa-headset text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-gray-800 leading-tight">電銷戰情總覽</h1>
+                    <p class="text-xs text-gray-500">Sales Command Center</p>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="flex flex-wrap items-center gap-2 text-sm w-full md:w-auto overflow-x-auto scrollbar-hide">
+                <!-- 時間 -->
+                <div class="relative">
+                    <select class="appearance-none bg-gray-50 border border-gray-300 text-gray-700 py-2 px-4 pr-8 rounded leading-tight focus:outline-none focus:bg-white focus:border-blue-500">
+                        <option>今日 (Today)</option>
+                        <option>本週 (This Week)</option>
+                        <option>本月 (This Month)</option>
+                        <option>上月 (Last Month)</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                        <i class="fa-solid fa-chevron-down text-xs"></i>
+                    </div>
+                </div>
+
+                <!-- 角色 -->
+                <select class="bg-gray-50 border border-gray-300 text-gray-700 py-2 px-2 rounded focus:outline-none">
+                    <option>全部團隊</option>
+                    <option>A 組 (專案)</option>
+                    <option>B 組 (挽留)</option>
+                </select>
+
+                <!-- 來源 -->
+                <select class="bg-gray-50 border border-gray-300 text-gray-700 py-2 px-2 rounded focus:outline-none">
+                    <option>所有來源</option>
+                    <option>官網名單</option>
+                    <option>舊客續約</option>
+                    <option>行銷活動</option>
+                </select>
+
+                <!-- 等級 -->
+                <select class="bg-gray-50 border border-gray-300 text-gray-700 py-2 px-2 rounded focus:outline-none">
+                    <option>所有等級 (A/B/C)</option>
+                    <option>A 級 (熱門)</option>
+                    <option>B 級 (一般)</option>
+                    <option>C 級 (冷淡)</option>
+                </select>
+
+                 <!-- 資費 -->
+                 <select class="bg-gray-50 border border-gray-300 text-gray-700 py-2 px-2 rounded focus:outline-none">
+                    <option>所有資費</option>
+                    <option>999 以上 (高)</option>
+                    <option>599 - 799 (中)</option>
+                    <option>499 以下 (低)</option>
+                </select>
+
+                <!-- Search -->
+                <div class="relative ml-2">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-2 text-gray-400">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                    <input type="text" placeholder="搜尋業務/客戶..." class="pl-8 py-2 border border-gray-300 rounded focus:outline-none focus:border-blue-500 w-32 md:w-48 transition-all focus:w-64">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="p-6 max-w-[1600px] mx-auto space-y-6">
+
+        <!-- 1) 第一屏：KPI 大卡 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            
+            <!-- Card 1: 營收 -->
+            <div class="bg-white p-4 rounded-xl card-shadow border-l-4 border-purple-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs text-gray-500 font-bold uppercase">預估總營收 (TCV)</p>
+                        <h3 class="text-2xl font-bold text-gray-800 mt-1">$1,250,000</h3>
+                    </div>
+                    <span class="bg-purple-100 text-purple-600 text-xs px-2 py-1 rounded-full">
+                        <i class="fa-solid fa-arrow-trend-up"></i> +12%
+                    </span>
+                </div>
+                <p class="text-xs text-gray-400 mt-2">目標達成率: 85%</p>
+            </div>
+
+            <!-- Card 2: 本月目標/達成率 (Updated) -->
+            <div class="bg-white p-4 rounded-xl card-shadow border-l-4 border-blue-500">
+                <div class="flex justify-between items-start mb-2">
+                    <p class="text-xs text-gray-500 font-bold uppercase">本月門號目標達成</p>
+                    <span class="text-lg font-bold text-blue-600">64%</span>
+                </div>
+                
+                <div class="flex items-end gap-1 mb-2">
+                    <h3 class="text-2xl font-bold text-gray-800 leading-none">320</h3>
+                    <span class="text-xs text-gray-400 font-medium mb-1">/ 500 門 (目標)</span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full bg-gray-200 rounded-full h-2 mb-2">
+                    <div class="bg-blue-500 h-2 rounded-full" style="width: 64%"></div>
+                </div>
+                
+                <div class="flex justify-between text-xs">
+                    <span class="text-gray-400">今日: +12 門</span>
+                    <span class="text-red-500 font-medium"><i class="fa-solid fa-caret-down"></i> 落後進度</span>
+                </div>
+            </div>
+
+            <!-- Card 3: 聯絡狀況 -->
+            <div class="bg-white p-4 rounded-xl card-shadow border-l-4 border-green-500">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs text-gray-500 font-bold uppercase">今日聯絡率</p>
+                        <h3 class="text-2xl font-bold text-gray-800 mt-1">35.2%</h3>
+                    </div>
+                </div>
+                <div class="mt-2 w-full bg-gray-200 rounded-full h-1.5">
+                    <div class="bg-green-500 h-1.5 rounded-full" style="width: 35%"></div>
+                </div>
+                <p class="text-xs text-gray-400 mt-2">已撥: 850 / 未撥: 1,200</p>
+            </div>
+
+             <!-- Card 4: 無效與異常 (監控品質) -->
+             <div class="bg-white p-4 rounded-xl card-shadow border-l-4 border-orange-400">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs text-gray-500 font-bold uppercase">逾期未撥 (2天+)</p>
+                        <h3 class="text-2xl font-bold text-orange-600 mt-1">158 筆</h3>
+                    </div>
+                    <span class="bg-orange-100 text-orange-600 text-xs px-2 py-1 rounded-full">
+                        <i class="fa-solid fa-triangle-exclamation"></i> 警示
+                    </span>
+                </div>
+                <p class="text-xs text-gray-400 mt-2">A級滯留: 24 筆</p>
+            </div>
+
+            <!-- Card 5: 行動指引摘要 (Action Summary) -->
+            <div class="bg-gray-800 text-white p-4 rounded-xl card-shadow flex flex-col justify-center cursor-pointer hover:bg-gray-700 transition">
+                <div class="flex items-center gap-2 mb-1">
+                    <i class="fa-solid fa-bolt text-yellow-400"></i>
+                    <h3 class="font-bold">今日優先行動</h3>
+                </div>
+                <ul class="text-xs space-y-1 text-gray-300">
+                    <li>• 陳小美 - 聯絡率低於標準</li>
+                    <li>• A級名單 50 筆待消化</li>
+                    <li>• 14:00 團隊覆盤會議</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Row 2: Charts & Rules -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- 2) 名單結構 & 趨勢 (佔 8 欄) -->
+            <div class="lg:col-span-8 space-y-6">
+                <!-- 第一層：名單來源與趨勢 (Updated: Source Trend Chart) -->
+                <div class="bg-white p-5 rounded-xl card-shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-gray-700 font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-chart-pie text-blue-500"></i> 名單結構與變化監控
+                        </h3>
+                        <div class="flex gap-2">
+                             <span class="text-xs flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-500"></span> 舊客</span>
+                             <span class="text-xs flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span> 官網</span>
+                             <span class="text-xs flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-green-500"></span> 活動</span>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Left: 佔比 Pie -->
+                        <div class="md:col-span-1 h-48 relative flex flex-col items-center">
+                            <h4 class="text-xs font-bold text-gray-500 mb-2">本月來源佔比</h4>
+                            <div class="relative w-full h-full">
+                                <canvas id="sourceChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Right: 趨勢 Bar (Updated) -->
+                        <div class="md:col-span-2 h-48 relative">
+                            <h4 class="text-xs font-bold text-gray-500 mb-2">近 7 日各管道進件趨勢 (每日數量)</h4>
+                            <canvas id="sourceTrendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 第二層：黃金時段趨勢 -->
+                <div class="bg-white p-5 rounded-xl card-shadow">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-gray-700 font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-green-500"></i> 今日時段熱力圖 (接通 vs 成交)
+                        </h3>
+                        <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">目前建議：衝刺撥打</span>
+                    </div>
+                    <div class="h-64">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 & 4) 名單規則 & 漏斗 (佔 4 欄) -->
+            <div class="lg:col-span-4 space-y-6 flex flex-col">
+                
+                <!-- 3) 名單等級規則 (固定呈現) -->
+                <div class="bg-white rounded-xl card-shadow overflow-hidden border border-gray-200">
+                    <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-700"><i class="fa-solid fa-book-open text-gray-500 mr-2"></i>名單等級定義</h3>
+                        <i class="fa-solid fa-circle-info text-gray-400 cursor-help" title="點擊下方等級可全頁篩選"></i>
+                    </div>
+                    <div class="text-xs">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-100 text-gray-500">
+                                <tr>
+                                    <th class="p-2 pl-4">等級</th>
+                                    <th class="p-2">條件 (合約/資費)</th>
+                                    <th class="p-2 text-right pr-4">作業建議</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <tr class="hover:bg-red-50 cursor-pointer group transition-colors">
+                                    <td class="p-2 pl-4 font-bold text-red-600">
+                                        <span class="bg-red-100 px-2 py-0.5 rounded">A</span>
+                                    </td>
+                                    <td class="p-2 text-gray-600">
+                                        <div class="font-medium">到期 < 3個月</div>
+                                        <div class="text-gray-400 scale-90 origin-left">資費 > 799</div>
+                                    </td>
+                                    <td class="p-2 text-right pr-4 text-red-600 font-medium">優先撥打<br>密集跟進</td>
+                                </tr>
+                                <tr class="hover:bg-blue-50 cursor-pointer transition-colors">
+                                    <td class="p-2 pl-4 font-bold text-blue-600">
+                                        <span class="bg-blue-100 px-2 py-0.5 rounded">B</span>
+                                    </td>
+                                    <td class="p-2 text-gray-600">
+                                        <div class="font-medium">到期 3-6 個月</div>
+                                        <div class="text-gray-400 scale-90 origin-left">資費 499-699</div>
+                                    </td>
+                                    <td class="p-2 text-right pr-4 text-blue-600">方案預熱<br>降月費切入</td>
+                                </tr>
+                                <tr class="hover:bg-gray-50 cursor-pointer transition-colors">
+                                    <td class="p-2 pl-4 font-bold text-gray-500">
+                                        <span class="bg-gray-200 px-2 py-0.5 rounded">C</span>
+                                    </td>
+                                    <td class="p-2 text-gray-600">
+                                        <div class="font-medium">合約未到期</div>
+                                        <div class="text-gray-400 scale-90 origin-left">不限資費</div>
+                                    </td>
+                                    <td class="p-2 text-right pr-4 text-gray-500">被動追蹤<br>名單養成</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 4) 銷售漏斗 (Visual Funnel) -->
+                <div class="bg-white p-5 rounded-xl card-shadow flex-grow">
+                    <h3 class="text-gray-700 font-bold mb-4"><i class="fa-solid fa-filter text-indigo-500 mr-2"></i>銷售轉換漏斗</h3>
+                    <div class="space-y-3">
+                        <!-- Step 1 -->
+                        <div class="relative group">
+                            <div class="funnel-step bg-indigo-300 w-full z-10" style="width: 100%;">
+                                <span class="text-sm shadow-text">新增名單</span>
+                                <span class="text-sm">2,500</span>
+                            </div>
+                        </div>
+                        <!-- Step 2 -->
+                        <div class="relative group">
+                            <div class="funnel-step bg-indigo-400 z-10" style="width: 85%;">
+                                <span class="text-sm shadow-text">已撥打</span>
+                                <span class="text-sm">2,125 (85%)</span>
+                            </div>
+                        </div>
+                        <!-- Step 3 -->
+                        <div class="relative group">
+                            <div class="funnel-step bg-indigo-500 z-10" style="width: 35%;">
+                                <span class="text-sm shadow-text">聯絡成功</span>
+                                <span class="text-sm">743 (35%)</span>
+                            </div>
+                        </div>
+                         <!-- Step 4 -->
+                         <div class="relative group">
+                            <div class="funnel-step bg-indigo-600 z-10" style="width: 15%;">
+                                <span class="text-sm shadow-text">有意願</span>
+                                <span class="text-sm">111 (15%)</span>
+                            </div>
+                        </div>
+                        <!-- Step 5 -->
+                        <div class="relative group">
+                            <div class="funnel-step bg-indigo-700 z-10" style="width: 6%;">
+                                <span class="text-sm shadow-text">已成交</span>
+                                <span class="text-sm">42 (38%)</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 敗戰分析 -->
+                    <div class="mt-6 pt-4 border-t border-gray-100">
+                        <p class="text-xs text-gray-400 font-bold mb-2">TOP 3 敗戰原因</p>
+                        <div class="flex gap-2 text-xs">
+                            <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded">價格太高 (40%)</span>
+                            <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded">已有合約 (30%)</span>
+                            <span class="bg-gray-100 text-gray-600 px-2 py-1 rounded">無需求 (15%)</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 5) 個人面板 (人員戰情) & 6) 今日行動 -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            
+            <!-- 人員列表 (佔 3 欄) -->
+            <div class="lg:col-span-3 bg-white rounded-xl card-shadow overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                    <h3 class="font-bold text-gray-700 text-lg">
+                        <i class="fa-solid fa-users text-blue-600 mr-2"></i>業務戰情排行榜
+                    </h3>
+                    <button class="text-xs bg-blue-50 text-blue-600 px-3 py-1 rounded hover:bg-blue-100 transition">
+                        <i class="fa-solid fa-download"></i> 匯出報表
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead class="bg-gray-50 text-gray-500 font-medium">
+                            <tr>
+                                <th class="px-6 py-3">業務姓名 / 狀態</th>
+                                <th class="px-6 py-3">今日成交 (件)</th>
+                                <th class="px-6 py-3">達成率 / ARPU</th>
+                                <th class="px-6 py-3">撥打數 / 聯絡率</th>
+                                <th class="px-6 py-3">異常警示</th>
+                                <th class="px-6 py-3 text-right">系統行動建議</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            <!-- Row 1 -->
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 flex items-center gap-3">
+                                    <div class="relative">
+                                        <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold">陳</div>
+                                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full" title="通話中"></span>
+                                    </div>
+                                    <div>
+                                        <div class="font-bold text-gray-800">陳小美</div>
+                                        <div class="text-xs text-gray-400">A 組 Lead</div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="text-lg font-bold text-gray-800">12</span>
+                                    <span class="text-xs text-green-500 ml-1"><i class="fa-solid fa-arrow-up"></i> 2</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="text-green-600 font-bold">120%</div>
+                                    <div class="text-xs text-gray-400">$799 (高)</div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div>150 通</div>
+                                    <div class="w-20 bg-gray-200 h-1 mt-1 rounded">
+                                        <div class="bg-green-500 h-1 rounded" style="width: 45%"></div>
+                                    </div>
+                                    <div class="text-xs text-gray-400 mt-0.5">聯絡率 45%</div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                        正常
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <span class="text-blue-600 hover:underline cursor-pointer">繼續衝刺 A 級名單</span>
+                                </td>
+                            </tr>
+                            
+                            <!-- Row 2 -->
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 flex items-center gap-3">
+                                    <div class="relative">
+                                        <div class="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 font-bold">張</div>
+                                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-yellow-500 border-2 border-white rounded-full" title="待機/文書"></span>
+                                    </div>
+                                    <div>
+                                        <div class="font-bold text-gray-800">張偉銘</div>
+                                        <div class="text-xs text-gray-400">B 組</div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="text-lg font-bold text-gray-800">5</span>
+                                    <span class="text-xs text-red-500 ml-1"><i class="fa-solid fa-arrow-down"></i> 1</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="text-orange-500 font-bold">70%</div>
+                                    <div class="text-xs text-gray-400">$499 (低)</div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div>80 通</div>
+                                    <div class="w-20 bg-gray-200 h-1 mt-1 rounded">
+                                        <div class="bg-red-500 h-1 rounded" style="width: 20%"></div>
+                                    </div>
+                                    <div class="text-xs text-red-500 mt-0.5">聯絡率 20% (偏低)</div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                        聯絡率過低
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <button class="bg-blue-50 text-blue-600 px-3 py-1 rounded text-xs hover:bg-blue-100">
+                                        聽取錄音診斷
+                                    </button>
+                                </td>
+                            </tr>
+
+                            <!-- Row 3 -->
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 flex items-center gap-3">
+                                    <div class="relative">
+                                        <div class="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center text-orange-600 font-bold">林</div>
+                                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-gray-400 border-2 border-white rounded-full" title="離線"></span>
+                                    </div>
+                                    <div>
+                                        <div class="font-bold text-gray-800">林雅婷</div>
+                                        <div class="text-xs text-gray-400">A 組</div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="text-lg font-bold text-gray-800">8</span>
+                                    <span class="text-xs text-gray-400 ml-1">-</span>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="text-gray-600 font-bold">90%</div>
+                                    <div class="text-xs text-gray-400">$599 (中)</div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div>110 通</div>
+                                    <div class="w-20 bg-gray-200 h-1 mt-1 rounded">
+                                        <div class="bg-yellow-500 h-1 rounded" style="width: 35%"></div>
+                                    </div>
+                                    <div class="text-xs text-gray-400 mt-0.5">聯絡率 35%</div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                        A級未觸及
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <span class="text-blue-600 hover:underline cursor-pointer">分派 A 級名單</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 6) 今日行動指引 (列表) -->
+            <div class="lg:col-span-1 bg-white rounded-xl card-shadow p-5 flex flex-col h-full">
+                <h3 class="font-bold text-gray-700 mb-4 flex items-center">
+                    <i class="fa-solid fa-list-check text-blue-500 mr-2"></i> 系統指派任務
+                </h3>
+                
+                <div class="space-y-4 overflow-y-auto flex-1 pr-1">
+                    <!-- Item 1 -->
+                    <div class="border-l-4 border-red-500 pl-3 py-1">
+                        <div class="flex justify-between">
+                            <span class="text-xs font-bold text-red-500">優先處理 (High)</span>
+                            <span class="text-xs text-gray-400">14:00</span>
+                        </div>
+                        <p class="text-sm font-bold text-gray-800 mt-1">A 級名單 50 筆滯留</p>
+                        <p class="text-xs text-gray-500 mt-1">建議：立即分派給陳小美、林雅婷</p>
+                        <button class="mt-2 w-full bg-red-50 text-red-600 text-xs py-1.5 rounded hover:bg-red-100">立即執行</button>
+                    </div>
+
+                    <!-- Item 2 -->
+                    <div class="border-l-4 border-blue-500 pl-3 py-1">
+                        <div class="flex justify-between">
+                            <span class="text-xs font-bold text-blue-500">重點追蹤 (Med)</span>
+                        </div>
+                        <p class="text-sm font-bold text-gray-800 mt-1">B 級約定回撥</p>
+                        <p class="text-xs text-gray-500 mt-1">共 15 筆客戶約定今日下午回撥。</p>
+                        <button class="mt-2 w-full bg-blue-50 text-blue-600 text-xs py-1.5 rounded hover:bg-blue-100">查看清單</button>
+                    </div>
+
+                    <!-- Item 3 -->
+                    <div class="border-l-4 border-gray-300 pl-3 py-1 opacity-75">
+                        <div class="flex justify-between">
+                            <span class="text-xs font-bold text-gray-500">名單養成 (Low)</span>
+                        </div>
+                        <p class="text-sm font-bold text-gray-800 mt-1">C 級名單自動行銷</p>
+                        <p class="text-xs text-gray-500 mt-1">系統已發送 SMS 預熱，請關注回覆。</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Scripts for Charts -->
+    <script>
+        // Chart Defaults
+        Chart.defaults.font.family = "'Noto Sans TC', sans-serif";
+        Chart.defaults.color = '#6b7280';
+
+        // 1. 名單來源分佈 (Doughnut)
+        const ctxSource = document.getElementById('sourceChart').getContext('2d');
+        new Chart(ctxSource, {
+            type: 'doughnut',
+            data: {
+                labels: ['舊客續約 (A)', '官網名單 (B)', '行銷活動 (C)', '冷名單 (C)'],
+                datasets: [{
+                    data: [35, 25, 20, 20],
+                    backgroundColor: ['#ef4444', '#3b82f6', '#10b981', '#9ca3af'],
+                    borderWidth: 0,
+                    cutout: '70%'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false } // Hide legend to save space, rely on top labels or just clean look
+                }
+            }
+        });
+
+        // 2. 名單來源趨勢 (Stacked Bar - NEW)
+        const ctxTrendSource = document.getElementById('sourceTrendChart').getContext('2d');
+        new Chart(ctxTrendSource, {
+            type: 'bar',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [
+                    {
+                        label: '舊客續約',
+                        data: [50, 60, 45, 70, 65, 40, 30],
+                        backgroundColor: '#ef4444',
+                        borderRadius: 2
+                    },
+                    {
+                        label: '官網名單',
+                        data: [30, 40, 35, 50, 45, 20, 15],
+                        backgroundColor: '#3b82f6',
+                        borderRadius: 2
+                    },
+                    {
+                        label: '行銷活動',
+                        data: [20, 10, 30, 15, 25, 10, 5],
+                        backgroundColor: '#10b981',
+                        borderRadius: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { stacked: true, grid: { display: false } },
+                    y: { stacked: true, grid: { borderDash: [2, 4] }, ticks: { maxTicksLimit: 5 } }
+                },
+                plugins: {
+                    legend: { display: false } // Managed by custom HTML legend or simple tooltips
+                }
+            }
+        });
+
+        // 3. 黃金時段趨勢 (Line + Bar Combination)
+        const ctxTrend = document.getElementById('trendChart').getContext('2d');
+        new Chart(ctxTrend, {
+            type: 'line',
+            data: {
+                labels: ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'],
+                datasets: [
+                    {
+                        label: '成交數',
+                        data: [2, 5, 8, 3, 1, 6, 9, 7, 1], // Highlights 11am and 3pm
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        yAxisID: 'y',
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: '接通率 (%)',
+                        data: [20, 35, 45, 15, 10, 30, 50, 40, 25],
+                        borderColor: '#3b82f6',
+                        borderDash: [5, 5],
+                        yAxisID: 'y1',
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    y: { type: 'linear', display: true, position: 'left', grid: { display: false } },
+                    y1: { type: 'linear', display: true, position: 'right', grid: { display: false } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
